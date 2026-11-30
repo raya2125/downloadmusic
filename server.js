@@ -21,7 +21,7 @@ const crypto = require('crypto');
  * 1. KONFIGURASI
  * ---------------------------------------------------------------- */
 const app = express();
-const PORT = 3000;                                  // port server
+const PORT = process.env.PORT || 3000;                                  // port server
 const DL_DIR = path.join(__dirname, 'downloads');   // folder hasil sementara
 const FFMPEG_DIR = path.dirname(ffmpegPath);        // lokasi ffmpeg untuk merge
 const MAX_FILE_AGE_MS = 30 * 60 * 1000;             // file dihapus setelah 30 menit
@@ -35,6 +35,7 @@ const MAX_FILE_AGE_MS = 30 * 60 * 1000;             // file dihapus setelah 30 m
  */
 function findPythonExecutable() {
   const candidates = [
+    'python3',
     'python',
     'py',
     path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Python', 'Python314', 'python.exe'),
