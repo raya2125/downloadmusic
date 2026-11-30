@@ -126,7 +126,10 @@ function getFacebookExtraArgs() {
 function getYoutubeExtraArgs() {
   const args = [];
   if (process.env.BGUTIL_URL) {
-    args.push('--extractor-args', `youtubepot-bgutilhttp:base_url=${process.env.BGUTIL_URL}`);
+    args.push(
+      '--extractor-args', `youtubepot-bgutilhttp:base_url=${process.env.BGUTIL_URL}`,
+      '--extractor-args', 'youtube:player_client=mweb,web'
+    );
   }
   if (fs.existsSync(COOKIES_FILE)) {
     args.push('--cookies', COOKIES_FILE);
