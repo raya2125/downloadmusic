@@ -16,8 +16,11 @@ const ffmpegPath = require('ffmpeg-static');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
+const dns = require('dns');
 const { Readable } = require('stream');
 const { pipeline } = require('stream/promises');
+
+dns.setDefaultResultOrder('ipv4first');
 
 /* ----------------------------------------------------------------
  * 1. KONFIGURASI
