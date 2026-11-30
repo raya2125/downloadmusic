@@ -24,7 +24,12 @@ const app = express();
 const PORT = process.env.PORT || 3000;                                  // port server
 const DL_DIR = path.join(__dirname, 'downloads');   // folder hasil sementara
 const FFMPEG_DIR = path.dirname(ffmpegPath);        // lokasi ffmpeg untuk merge
+const COOKIES_FILE = path.join(__dirname, 'cookies.txt');
 const MAX_FILE_AGE_MS = 30 * 60 * 1000;             // file dihapus setelah 30 menit
+
+if (process.env.COOKIES_TXT) {
+  fs.writeFileSync(COOKIES_FILE, process.env.COOKIES_TXT, 'utf8');
+}
 
 /**
  * Cari executable Python yang tersedia di sistem.
@@ -111,9 +116,13 @@ function detectPlatform(url) {
  */
 function getFacebookExtraArgs() {
   const args = ['--no-check-certificates', '--geo-bypass', '--restrict-filenames', '--windows-filenames', '--trim-filenames', '80'];
-  if (fs.existsSync(path.join(__dirname, 'cookies.txt')))
-    args.push('--cookies', path.join(__dirname, 'cookies.txt'));
+  if (fs.existsSync(COOKIES_FILE))
+    args.push('--cookies', COOKIES_FILE);
   return args;
+}
+
+function getYoutubeExtraArgs() {
+  return fs.existsSync(COOKIES_FILE) ? ['--cookies', COOKIES_FILE] : [];
 }
 
 /**
@@ -129,6 +138,7 @@ function getFacebookExtraArgs() {
 function buildDownloadArgs(url, platform, format, quality, outFile) {
   const args = [url, '-o', outFile, '--ffmpeg-location', FFMPEG_DIR, '--no-overwrites', '--no-warnings', '--newline'];
   if (platform === 'facebook') args.push(...getFacebookExtraArgs());
+  else if (platform === 'youtube') args.push(...getYoutubeExtraArgs());
 
   if (format === 'mp3') {
     args.push('-x', '--audio-format', 'mp3', '--audio-quality', (quality || '128') + 'k', '-f', 'bestaudio/best');
@@ -170,6 +180,7 @@ app.get('/info', async (req, res) => {
   try {
     const infoArgs = [url, '--dump-json', '--no-download', '--no-warnings'];
     if (platform === 'facebook') infoArgs.push(...getFacebookExtraArgs());
+    else if (platform === 'youtube') infoArgs.push(...getYoutubeExtraArgs());
 
     const out = await spawnCapture(PYTHON, ['-m', 'yt_dlp', ...infoArgs]);
     const info = JSON.parse(out);
