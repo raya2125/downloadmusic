@@ -27,8 +27,10 @@ const FFMPEG_DIR = path.dirname(ffmpegPath);        // lokasi ffmpeg untuk merge
 const COOKIES_FILE = path.join(__dirname, 'cookies.txt');
 const MAX_FILE_AGE_MS = 30 * 60 * 1000;             // file dihapus setelah 30 menit
 
-if (process.env.COOKIES_TXT) {
+if (process.env.COOKIES_TXT && process.env.COOKIES_TXT.trim()) {
   fs.writeFileSync(COOKIES_FILE, process.env.COOKIES_TXT, 'utf8');
+} else if (fs.existsSync(COOKIES_FILE) && process.env.RAILWAY_ENVIRONMENT) {
+  fs.unlinkSync(COOKIES_FILE);
 }
 
 /**
@@ -122,7 +124,14 @@ function getFacebookExtraArgs() {
 }
 
 function getYoutubeExtraArgs() {
-  return fs.existsSync(COOKIES_FILE) ? ['--cookies', COOKIES_FILE] : [];
+  const args = [];
+  if (process.env.BGUTIL_URL) {
+    args.push('--extractor-args', `youtubepot-bgutilhttp:base_url=${process.env.BGUTIL_URL}`);
+  }
+  if (fs.existsSync(COOKIES_FILE)) {
+    args.push('--cookies', COOKIES_FILE);
+  }
+  return args;
 }
 
 /**
