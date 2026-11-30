@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Music Downloader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --accent:#e8590c; --accent-soft:#ff922b;
+  --bg:#f5f1ea; --panel:#ffffff; --text:#2b2b33; --muted:#7a7a85;
+  --line:#e2ddd4; --input-bg:#faf8f4;
+}
+body.night{
+  --accent:#5f3dc4; --accent-soft:#845ef7;
+  --bg:#12121c; --panel:#1b1b29; --text:#eeeef4; --muted:#9a9aad;
+  --line:#2c2c40; --input-bg:rgba(34,34,51,.5);
+}
+body{min-height:100vh;font-family:'Noto Sans JP',system-ui,sans-serif;background:var(--bg);color:var(--text);transition:background .4s,color .4s}
+/* Background statis bergaya Jepang modern: gradient senja + lingkaran matahari */
+.bg-art{position:fixed;inset:0;z-index:-1;overflow:hidden}
+.bg-art .sun{position:absolute;top:14%;left:50%;transform:translateX(-50%);width:min(38vmin,260px);height:min(38vmin,260px);border-radius:50%;background:var(--accent-soft);opacity:.5}
+body.night .bg-art .sun{background:#748ffc;opacity:.35}
+.bg-art .mt{position:absolute;bottom:-6vh;left:-8vw;width:70vw;height:42vh;border-radius:50% 50% 0 0/90% 90% 0 0;background:var(--accent);opacity:.10}
+.bg-art .mt.m2{left:auto;right:-12vw;width:55vw;height:30vh;opacity:.07}
+body.night .bg-art .mt{background:#845ef7}
+
+/* Header */
+header{display:flex;align-items:center;justify-content:space-between;max-width:960px;margin:0 auto;padding:18px 20px 6px}
+header h1{font-size:1.25rem;font-weight:700;letter-spacing:.5px}
+header .jp{font-size:.72rem;color:var(--muted);letter-spacing:4px;margin-top:2px}
+.top-btns{display:flex;gap:8px;align-items:center}
+.pill{padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;transition:transform .15s,box-shadow .2s}
+.pill:hover{transform:translateY(-1px);box-shadow:0 0 12px var(--accent-soft)}
+.pill .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#adb5bd}
+.pill .dot.on{background:#40c057}
+
+main{max-width:960px;margin:0 auto;padding:14px 20px 40px;display:grid;grid-template-columns:1fr 300px;gap:18px;align-items:start}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+
+/* Panel */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;transition:box-shadow .25s}
+.panel:hover{box-shadow:0 4px 24px rgba(0,0,0,.06)}
+body.night .panel:hover{box-shadow:0 4px 24px rgba(0,0,0,.4)}
+label.fl{display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin:0 0 6px}
+.input-row{display:flex;gap:8px;margin-bottom:14px}
+.input-row input{flex:1;padding:11px 14px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:.95rem;background:var(--input-bg);color:var(--text);outline:none;transition:border-color .2s}
+.input-row input:focus{border-color:var(--accent)}
+.btn{padding:11px 20px;border-radius:10px;border:none;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;background:var(--accent);color:#fff;transition:transform .15s,box-shadow .2s,filter .2s}
+.btn:hover{transform:scale(1.03);box-shadow:0 0 14px var(--accent-soft)}
+.btn:active{transform:scale(.96)}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.fmt-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:.92rem;background:var(--input-bg);color:var(--text);outline:none;cursor:pointer}
+select:focus{border-color:var(--accent)}
+
+/* Preview video */
+#preview{display:none;margin-bottom:14px}
+#preview .vid{display:flex;gap:12px;align-items:center}
+#preview img{width:110px;height:62px;object-fit:cover;border-radius:10px;flex-shrink:0}
+#preview .t{font-size:.92rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#preview .m{font-size:.78rem;color:var(--muted);margin-top:3px}
+#preview .watch{display:inline-block;margin-top:5px;font-size:.75rem;font-weight:700;color:var(--accent);text-decoration:none}
+#preview .watch:hover{text-decoration:underline}
+
+/* Progress: di samping thumbnail */
+#prog{display:none;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar div{height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .3s}
+#prog .stat{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);margin-top:6px;font-weight:700}
+#res{margin-top:10px;font-size:.85rem;font-weight:700}
+#res.err{color:#e03131}
+
+/* Riwayat: scrollable */
+.hist{position:sticky;top:16px}
+.hist .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.hist .hd b{font-size:.85rem;letter-spacing:1px}
+.hist .hd .jp{font-size:.65rem;color:var(--muted);letter-spacing:3px;display:block}
+.xs{background:none;border:none;color:var(--muted);font:inherit;font-size:.72rem;font-weight:700;cursor:pointer;padding:4px 8px;border-radius:8px;transition:color .2s}
+.xs:hover{color:#e03131}
+#histList{max-height:420px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin}
+.hitem{display:flex;gap:8px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:10px;transition:border-color .2s}
+.hitem:hover{border-color:var(--accent)}
+.hitem .hinfo{flex:1;min-width:0}
+.hitem .ht{font-size:.8rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hitem .hm{font-size:.7rem;color:var(--muted);margin-top:3px}
+.hitem a{color:var(--accent);text-decoration:none;font-weight:700;font-size:.72rem}
+.hitem a:hover{text-decoration:underline}
+.hx{background:none;border:none;color:var(--muted);font-size:1rem;line-height:1;cursor:pointer;padding:2px 4px;border-radius:6px;transition:color .2s,transform .2s}
+.hx:hover{color:#e03131;transform:scale(1.2)}
+#empty{font-size:.78rem;color:var(--muted);text-align:center;padding:14px 0}
+
+/* Glow teks sesuai tema */
+body.day h1,body.day .t,body.day .hitem .ht{text-shadow:0 0 10px rgba(255,145,40,.55),0 1px 3px rgba(0,0,0,.08)}
+body.night h1,body.night .t,body.night .hitem .ht{text-shadow:0 0 10px rgba(130,150,255,.6),0 1px 3px rgba(0,0,0,.6)}
+footer{text-align:center;font-size:.7rem;color:var(--muted);letter-spacing:3px;padding-bottom:20px}
+</style>
+</head>
+<body>
+<div class="bg-art"><div class="sun"></div><div class="mt"></div><div class="mt m2"></div></div>
+
+<header>
+  <div><h1>Music Downloader</h1><div class="jp">ミュージック ダウンロード</div></div>
+  <div class="top-btns">
+    <button class="pill" id="musicBtn"><span class="dot" id="musicDot"></span>♪ Musik</button>
+    <button class="pill" id="themeBtn">☾ Tema</button>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <label class="fl">Link Video</label>
+    <div class="input-row">
+      <input id="url" type="text" placeholder="Tempel link YouTube / Facebook...">
+      <button class="btn ghost" id="infoBtn">Preview</button>
+    </div>
+
+    <div id="preview">
+      <div class="vid">
+        <img id="thumb" alt="">
+        <div style="min-width:0">
+          <div class="t" id="title"></div>
+          <div class="m" id="meta"></div>
+          <a class="watch" id="watchLink" target="_blank" rel="noopener">Tonton video ▸</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="fmt-row">
+      <div><label class="fl">Format</label>
+        <select id="format"><option value="mp3">MP3 (Audio)</option><option value="mp4">MP4 (Video)</option></select>
+      </div>
+      <div><label class="fl">Kualitas</label>
+        <select id="quality"></select>
+      </div>
+    </div>
+
+    <button class="btn" id="dlBtn" style="width:100%">⬇ Download</button>
+
+    <div id="prog">
+      <div class="bar"><div id="barFill"></div></div>
+      <div class="stat"><span id="pMsg">Mengunduh...</span><span id="pStat">0% • ETA --</span></div>
+    </div>
+    <div id="res"></div>
+  </section>
+
+  <aside class="panel hist">
+    <div class="hd">
+      <b>RIWAYAT <span class="jp">履歴</span></b>
+      <button class="xs" id="clearAll">Hapus Semua</button>
+    </div>
+    <div id="histList"></div>
+  </aside>
+</main>
+
+<footer>ダウンロード・ステーション</footer>
+
+<audio id="bgMusic" loop></audio>
+
+<script>
+/* ============ TEMA (siang 7:00-19:00, bisa manual) ============ */
+const bodyEl = document.body;
+function applyTheme(t){
+  bodyEl.classList.remove('day','night');
+  bodyEl.classList.add(t);
+  document.getElementById('themeBtn').textContent = t === 'night' ? '☀ Tema' : '☾ Tema';
+  try{ localStorage.setItem('dlTheme', t); }catch(e){}
+}
+let theme = null;
+try{ theme = localStorage.getItem('dlTheme'); }catch(e){}
+if(!theme){ const h = new Date().getHours(); theme = (h >= 7 && h < 19) ? 'day' : 'night'; }
+applyTheme(theme);
+document.getElementById('themeBtn').onclick = () => applyTheme(bodyEl.classList.contains('night') ? 'day' : 'night');
+
+/* ============ MUSIK LATAR ============ */
+const bgMusic = document.getElementById('bgMusic');
+bgMusic.src = 'shirohae.mp3';
+const musicDot = document.getElementById('musicDot');
+function syncMusicBtn(){ musicDot.classList.toggle('on', !bgMusic.paused); musicDot.classList.toggle('off', bgMusic.paused); }
+document.getElementById('musicBtn').onclick = () => {
+  if(bgMusic.paused){ bgMusic.play().catch(()=>{}); } else { bgMusic.pause(); }
+  setTimeout(syncMusicBtn, 60);
+};
+bgMusic.addEventListener('play', syncMusicBtn);
+bgMusic.addEventListener('pause', syncMusicBtn);
+
+/* ============ OPSI KUALITAS (dengan 1440p) ============ */
+const Q = {
+  mp3: ['128kbps','192kbps','320kbps'],
+  mp4: ['1440p','1080p','720p','480p','360p'],
+};
+const qualitySel = document.getElementById('quality'), formatSel = document.getElementById('format');
+function fillQuality(){
+  qualitySel.innerHTML = Q[formatSel.value].map(q => '<option>' + q + '</option>').join('');
+}
+formatSel.onchange = fillQuality; fillQuality();
+
+/* ============ PREVIEW ============ */
+const $ = id => document.getElementById(id);
+let currentUrl = '';
+$('infoBtn').onclick = loadInfo;
+$('url').addEventListener('keydown', e => { if(e.key === 'Enter') loadInfo(); });
+
+async function loadInfo(){
+  const url = $('url').value.trim();
+  if(!url) return;
+  $('res').textContent = ''; $('res').className = '';
+  try{
+    const r = await fetch('/info?url=' + encodeURIComponent(url));
+    const d = await r.json();
+    if(d.error) throw new Error(d.error);
+    currentUrl = url;
+    $('thumb').src = d.thumbnail || '';
+    $('title').textContent = d.title || '';
+    const mins = Math.floor((d.duration||0)/60), secs = String((d.duration||0)%60).padStart(2,'0');
+    $('meta').textContent = d.duration ? (mins + ':' + secs) : '';
+    const w = $('watchLink');
+    if(/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//.test(url)){ w.href = url; w.style.display = 'inline-block'; }
+    else w.style.display = 'none';
+    $('preview').style.display = 'block';
+  }catch(err){
+    $('preview').style.display = 'none';
+    $('res').textContent = err.message; $('res').className = 'err';
+  }
+}
+
+/* ============ DOWNLOAD + SSE ============ */
+let es = null;
+$('dlBtn').onclick = async () => {
+  if(!currentUrl){ $('res').textContent = 'Preview dulu link-nya.'; $('res').className = 'err'; return; }
+  const format = formatSel.value, quality = qualitySel.value;
+  $('dlBtn').disabled = true; $('res').textContent = ''; $('res').className = '';
+  $('prog').style.display = 'block'; $('barFill').style.width = '0%';
+  $('pMsg').textContent = 'Mengunduh...'; $('pStat').textContent = '0%';
+  try{
+    const r = await fetch('/download', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ url: currentUrl, format: format, quality: quality }) });
+    const d = await r.json();
+    if(d.error) throw new Error(d.error);
+    if(es) es.close();
+    es = new EventSource('/progress');
+    es.onmessage = ev => {
+      const m = JSON.parse(ev.data);
+      if(m.type === 'progress'){
+        $('barFill').style.width = m.percent + '%';
+        $('pStat').textContent = Math.round(m.percent) + '% • ETA ' + (m.eta || '--');
+      }else if(m.type === 'status'){
+        $('pMsg').textContent = m.msg;
+      }else if(m.type === 'done' && m.dlId === d.dlId){
+        es.close();
+        $('barFill').style.width = '100%';
+        $('pMsg').textContent = 'Selesai!';
+        $('pStat').textContent = m.elapsed + 's';
+        $('res').textContent = '✔ File siap diunduh.';
+        addHistory({ title: m.title, file: m.file, format: format, quality: quality, time: Date.now() });
+        $('dlBtn').disabled = false;
+      }else if(m.type === 'error' && m.dlId === d.dlId){
+        es.close();
+        $('res').textContent = m.msg; $('res').className = 'err';
+        $('dlBtn').disabled = false;
+      }
+    };
+  }catch(err){
+    $('res').textContent = err.message; $('res').className = 'err';
+    $('dlBtn').disabled = false;
+  }
+};
+
+/* ============ RIWAYAT (localStorage, scrollable, tampil saat dibuka) ============ */
+const HKEY = 'dlHistory';
+function getHist(){ try{ return JSON.parse(localStorage.getItem(HKEY)) || []; }catch(e){ return []; } }
+function saveHist(h){ try{ localStorage.setItem(HKEY, JSON.stringify(h.slice(0, 40))); }catch(e){} }
+function fmtTime(ts){
+  const d = new Date(ts);
+  return d.toLocaleDateString('id-ID',{day:'2-digit',month:'short'}) + ' ' + d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+}
+function renderHist(){
+  const list = getHist(), box = $('histList');
+  if(!list.length){ box.innerHTML = '<div id="empty">Belum ada riwayat.</div>'; return; }
+  box.innerHTML = list.map(function(it, i){
+    return '<div class="hitem">' +
+      '<div class="hinfo">' +
+        '<div class="ht" title="' + it.title.replace(/"/g,'&quot;') + '">' + it.title + '</div>' +
+        '<div class="hm">' + it.format.toUpperCase() + ' • ' + it.quality + ' • ' + fmtTime(it.time) + '</div>' +
+        '<a href="/download-file?file=' + encodeURIComponent(it.file) + '" download>Unduh file ▸</a>' +
+      '</div>' +
+      '<button class="hx" data-i="' + i + '" title="Hapus">✕</button>' +
+    '</div>';
+  }).join('');
+  box.querySelectorAll('.hx').forEach(function(b){
+    b.onclick = function(){ const h = getHist(); h.splice(+b.dataset.i, 1); saveHist(h); renderHist(); };
+  });
+}
+function addHistory(item){
+  const h = getHist(); h.unshift(item); saveHist(h); renderHist();
+}
+$('clearAll').onclick = function(){ saveHist([]); renderHist(); };
+renderHist();
+</script>
+</body>
+</html>

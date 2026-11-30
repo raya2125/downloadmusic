@@ -1,0 +1,5 @@
+node_modules/
+ffmpeg/
+downloads/
+cookies.txt
+*.log
